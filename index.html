@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masjid Cibiru — Rute Terdekat Dijkstra</title>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    :root {
+      --brown: #6B3E26;
+      --brown-dark: #4A2816;
+      --gold: #E8C088;
+      --terra: #B84A24;
+      --muted: #7C6A5C;
+      --border: #E6D8CA;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      color: #2C1A10;
+      background: #FAF6F1;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .mono {
+      font-family: ui-monospace, monospace;
+    }
+
+    header,
+    .brand,
+    .select-box,
+    .card-row,
+    .card-left,
+    .legend {
+      display: flex;
+      align-items: center;
+    }
+
+    header {
+      height: 58px;
+      padding: 0 22px;
+      background: var(--brown-dark);
+      color: #FFF8F0;
+      border-bottom: 1px solid #3A1F10;
+      justify-content: space-between;
+    }
+
+    .brand {
+      gap: 10px;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .campus {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gold);
+    }
+
+    .logo,
+    .dot-origin {
+      display: grid;
+      place-items: center;
+    }
+
+    .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--gold);
+      color: var(--brown-dark);
+      flex-shrink: 0;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+
+    aside {
+      width: 370px;
+      flex-shrink: 0;
+      padding: 24px 20px;
+      background: #FDF9F5;
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .select-box {
+      gap: 10px;
+      padding: 4px 12px;
+      background: #fff;
+      border: 1px solid #D6C3B3;
+      border-radius: 10px;
+    }
+
+    .select-box:focus-within {
+      border-color: var(--brown);
+    }
+
+    .dot-origin {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      border: 2px solid var(--brown);
+    }
+
+    .dot-origin::after {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--brown);
+    }
+
+    select {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      font: 600 13.5px inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+    }
+
+    .hero-dist {
+      font-size: 34px;
+      font-weight: 800;
+    }
+
+    .hero-unit {
+      font-size: 13px;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    .hero-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--brown);
+      margin-top: 4px;
+    }
+
+    .hero-path {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+      line-height: 1.45;
+    }
+
+    .list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .card {
+      padding: 11px 13px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .card:hover {
+      background: #FAF3EB;
+      border-color: #C7AE98;
+    }
+
+    .card.active {
+      background: #F3E6D8;
+      border: 1.5px solid var(--brown);
+    }
+
+    .card-row {
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-left {
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .card-sub {
+      margin-top: 5px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .rank {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #F3EAE0;
+      color: #5C4332;
+    }
+
+    .card[data-rank="1"] .rank {
+      background: var(--gold);
+      color: var(--brown-dark);
+    }
+
+    .card.active .rank {
+      background: var(--brown);
+      color: #fff;
+    }
+
+    .name {
+      font-size: 13.5px;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .dist,
+    .diff {
+      white-space: nowrap;
+    }
+
+    .dist {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .diff {
+      font-weight: 600;
+      color: var(--brown);
+    }
+
+    .map-wrap {
+      flex: 1;
+      position: relative;
+      min-width: 0;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+
+    .map-actions {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 600;
+      display: flex;
+      gap: 8px;
+    }
+
+    .pill {
+      background: rgba(255, 255, 255, .96);
+      border: 1px solid rgba(24, 24, 27, .08);
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, .08);
+      padding: 8px 13px;
+      font: 600 12.5px inherit;
+      color: inherit;
+    }
+
+    button.pill {
+      cursor: pointer;
+    }
+
+    button.pill:hover {
+      background: #fff;
+      border-color: #D4D4D8;
+    }
+
+    button.pill.active {
+      background: var(--brown);
+      border-color: var(--brown);
+      color: #fff;
+    }
+
+    .legend {
+      position: absolute;
+      bottom: 16px;
+      right: 14px;
+      z-index: 600;
+      gap: 14px;
+      font-size: 11.5px;
+      color: #52525B;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend i {
+      display: inline-block;
+    }
+
+    .pin {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font: 700 10.5px ui-monospace, monospace;
+      background: #FFFBF7;
+      color: var(--brown-dark);
+      border: 2px solid #8D6E59;
+      box-shadow: 0 2px 6px rgba(44, 26, 16, .2);
+    }
+
+    .pin.start {
+      background: var(--gold);
+      border: 2.5px solid var(--brown-dark);
+      color: var(--brown-dark);
+      transform: scale(1.16);
+    }
+
+    .pin.target {
+      background: var(--terra);
+      border: 2.5px solid #fff;
+      color: #fff;
+      transform: scale(1.16);
+    }
+
+    .pin.via {
+      border: 2.5px solid var(--brown);
+      color: var(--brown);
+    }
+
+    @media (max-width: 900px) {
+      body { height: auto; overflow: auto; }
+      header { padding: 0 14px; }
+      .brand { font-size: 14.5px; }
+      .campus { display: none; }
+      main { flex-direction: column-reverse; }
+      aside { width: 100%; border-right: none; border-top: 1px solid var(--border); padding: 18px 16px; }
+      .map-wrap { height: 55vh; min-height: 360px; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="logo"><i class="fa-solid fa-mosque"></i></div>
+      <span>Masjid Terdekat Dari Kampus UPI Cibiru</span>
+    </div>
+    <span class="campus">UPI Kampus Cibiru</span>
+  </header>
+
+  <main>
+    <aside>
+      <h1>Cari masjid terdekat?</h1>
+
+      <div>
+        <label class="label" for="origin">Lokasi awal</label>
+        <div class="select-box">
+          <span class="dot-origin"></span>
+          <select id="origin"></select>
+        </div>
+      </div>
+
+      <hr>
+
+      <div>
+        <div>
+          <span id="heroDist" class="hero-dist">0.0</span>
+          <span class="hero-unit">meter</span>
+        </div>
+        <div id="heroName" class="hero-name"></div>
+        <div id="heroPath" class="hero-path"></div>
+      </div>
+
+      <div>
+        <span class="label">Top 5 masjid terdekat</span>
+        <div id="results" class="list"></div>
+      </div>
+    </aside>
+
+    <section class="map-wrap">
+      <div id="map"></div>
+      <div class="map-actions">
+        <button id="btnSatelit" class="pill" type="button">Satelit</button>
+        <button id="btnReset" class="pill" type="button">Atur ulang</button>
+      </div>
+      <div class="pill legend">
+        <span><i style="width:18px;height:3.5px;border-radius:2px;background:var(--brown)"></i>Rute terpendek</span>
+        <span><i
+            style="width:10px;height:10px;border-radius:50%;background:var(--gold);border:2px solid var(--brown-dark)"></i>Asal</span>
+        <span><i style="width:10px;height:10px;border-radius:50%;background:var(--terra)"></i>Tujuan</span>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    const edgeKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+    const esri = t => L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/${t}/MapServer/tile/{z}/{y}/{x}`, {
+      maxZoom: 19,
+      attribution: '&copy; Esri'
+    });
+
+    const map = L.map('map').setView([-6.9401, 107.7239], 16);
+    const street = esri('World_Street_Map').addTo(map);
+    const satelit = esri('World_Imagery');
+    const activeLayer = L.layerGroup().addTo(map);
+    const pinLayer = L.layerGroup().addTo(map);
+
+    let nodes = [], nodeMap = {}, edges = {}, top5 = [], start = 'v0', selected = 0, isSatelit = false;
+
+    const fitAll = () => map.fitBounds(L.latLngBounds(nodes.map(n => n.coord)).pad(.12));
+
+    function render() {
+      const active = top5[selected];
+      $('heroDist').textContent = active.jarak_meter.toFixed(1);
+      $('heroName').textContent = `#${active.peringkat} · ${active.nama_masjid} (${active.id_masjid})`;
+      $('heroPath').textContent = active.lintasan.map(id => nodeMap[id].nama).join(' — ');
+
+      $('results').innerHTML = top5.map((it, i) => `
+        <article class="card ${i === selected ? 'active' : ''}" data-rank="${it.peringkat}" data-i="${i}">
+          <div class="card-row">
+            <div class="card-left">
+              <span class="rank">#${it.peringkat}</span>
+              <span class="name">${it.nama_masjid}</span>
+            </div>
+            <span class="dist mono">${it.jarak_meter.toFixed(1)} m</span>
+          </div>
+          <div class="card-row card-sub">
+            <span class="mono">${it.lintasan.join(' → ')}</span>
+            <span class="diff mono">${it.selisih_meter === 0 ? 'Terdekat' : `+${it.selisih_meter.toFixed(1)} m`}</span>
+          </div>
+        </article>`).join('');
+
+      activeLayer.clearLayers();
+      for (let i = 0; i < active.lintasan.length - 1; i++) {
+        const pts = edges[edgeKey(active.lintasan[i], active.lintasan[i + 1])];
+        L.polyline(pts, { color: '#5C341E', weight: 7.5, lineCap: 'round' }).addTo(activeLayer);
+        L.polyline(pts, { color: '#E8B87D', weight: 3, dashArray: '8 10', lineCap: 'round' }).addTo(activeLayer);
+      }
+
+      pinLayer.clearLayers();
+      const via = new Set(active.lintasan.slice(1, -1));
+      nodes.forEach(n => {
+        const cls = n.id === start ? 'start' : n.id === active.id_masjid ? 'target' : via.has(n.id) ? 'via' : '';
+        const icon = L.divIcon({ className: '', html: `<div class="pin ${cls}">${n.id}</div>`, iconSize: [28, 28], iconAnchor: [14, 14] });
+        L.marker(n.coord, { icon }).bindTooltip(`${n.id} — ${n.nama}`).addTo(pinLayer);
+      });
+    }
+
+    async function loadDijkstra(asal) {
+      start = asal;
+      selected = 0;
+      top5 = (await (await fetch(`/api/dijkstra?asal=${asal}`)).json()).top5;
+      render();
+    }
+
+    async function init() {
+      const data = await (await fetch('/api/init')).json();
+      nodes = data.nodes;
+      edges = data.edges;
+
+      nodes.forEach(n => {
+        nodeMap[n.id] = n;
+        $('origin').append(new Option(`${n.id}. ${n.nama}`, n.id));
+      });
+      Object.values(edges).forEach(pts => L.polyline(pts, { color: '#7A5B47', weight: 3, opacity: .45 }).addTo(map));
+      L.polyline(data.radius, { color: '#6E5240', weight: 2, dashArray: '6 6', opacity: .6 }).addTo(map);
+
+      $('origin').onchange = e => loadDijkstra(e.target.value);
+      $('results').onclick = e => {
+        const card = e.target.closest('.card');
+        if (card) { selected = +card.dataset.i; render(); }
+      };
+      $('btnReset').onclick = fitAll;
+      $('btnSatelit').onclick = e => {
+        isSatelit = !isSatelit;
+        map.removeLayer(isSatelit ? street : satelit);
+        (isSatelit ? satelit : street).addTo(map);
+        e.target.classList.toggle('active', isSatelit);
+      };
+
+      await loadDijkstra('v0');
+      fitAll();
+    }
+
+    init();
+  </script>
+</body>
+
+</html>
