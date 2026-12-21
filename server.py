@@ -73,6 +73,7 @@ def get_local_ip():
         s.close()
 
 
-ip = get_local_ip()
-print(f"Laptop : http://127.0.0.1:8000\nHP     : http://{ip}:8000")
-ThreadingHTTPServer(("0.0.0.0", 8000), Handler).serve_forever()
+if __name__ == "__main__":
+    ip = get_local_ip()
+    print(f"Laptop : http://127.0.0.1:8000\nHP     : http://{ip}:8000")
+    ThreadingHTTPServer(("0.0.0.0", 8000), Handler).serve_forever()
